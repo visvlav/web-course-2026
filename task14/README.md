@@ -1,16 +1,40 @@
-# React + Vite
+# Todo-list (React + Vite)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Лабораторные работы №8–9 (Todo-list на React) и №14 (тестирование).
 
-Currently, two official plugins are available:
+Запуск: `npm install`, затем `npm run dev`.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Откройте ссылку из терминала (обычно http://localhost:5173).
 
-## React Compiler
+## Тесты (лабораторная работа №14)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Стек: Vitest + React Testing Library (+ jest-dom, user-event), окружение jsdom.
 
-## Expanding the ESLint configuration
+Запуск: `npm install`, затем `npm test` (то же, что `npx vitest run --reporter=verbose`).
+Скриншот успешного прохождения: `tests-result.png`.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Результат: 4 файла с тестами, 23 теста, все проходят.
+
+### Что протестировано
+
+**Логика без UI — `src/__tests__/model.test.js` (15 тестов)**
+- `getVisibleTodos`: обычный случай (фильтр + сортировка вместе), каждый фильтр по отдельности, отсутствие совпадений (нет подходящих задач / пустой список), сортировки А→Я и Я→А, отсутствие мутации исходного массива, некорректные данные (неизвестный ключ сортировки или фильтра → ошибка);
+- `getStats`: обычный и пустой список;
+- `addTodo`, `toggleTodo`, `removeTodo`: неизменяемость, переключение только нужной задачи, удаление несуществующего id;
+- `loadTodos` / `saveTodos`: круговое сохранение, пустое хранилище → `[]`, повреждённый JSON → `[]`.
+
+**Компоненты (React Testing Library)**
+- `TodoForm` (4 теста): рендер поля и кнопки; `onAdd` вызывается с обрезанным текстом и `completed=false`, поле очищается; выбор «Выполненная» → `completed=true`; пустой ввод не вызывает `onAdd`;
+- `TodoItem` (3 теста): текст и чекбокс; кнопка удаления вызывает `onDelete` с правильным `id`; чекбокс вызывает `onToggle`;
+- `App` (1 интеграционный тест): добавление и удаление задачи через интерфейс.
+
+### Покрытие
+Примерно 75% функциональности: полностью покрыта логика `todoModel.js` (фильтры, сортировка, статистика, операции над списком, localStorage), а также `TodoForm`, `TodoItem` и основной сценарий `App`.
+
+### Сознательно оставлено без теста
+- `Filters`, `SortSelect`, `Stats`, `TodoList`, `ImportButton` — тонкие презентационные компоненты без собственной логики; логика фильтрации, сортировки и подсчёта проверена в `model.test.js`, а сами компоненты задействованы в интеграционном тесте `App`;
+- `useTodos.js` (хук) — только склеивает функции модели и состояние React, его работа проверена интеграционным тестом `App`;
+- импорт задач с сервера (`fetch`, jsonplaceholder) — зависит от сети, поэтому реальные запросы в тестах не делаются;
+- режим редактирования задачи в `TodoItem` (двойной клик → «Сохранить») — не вошёл в минимальный набор; логика самого редактирования (`editTodo`) простая и повторяет проверенные `toggleTodo`/`removeTodo`;
+- `index.css` и внешний вид — проверяются визуально, а не юнит-тестами;
+- `main.jsx` — точка входа, монтирует `App` в DOM.
